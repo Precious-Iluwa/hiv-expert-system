@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>HIV Diagnoser | Clinical Decision Support</title>
+  <!-- html2pdf & html2canvas for export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: #e9f0f5;
+      padding: 30px 20px;
+    }
+
+    /* main container */
+    .diagnoser-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 32px;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    /* HEADER with logo + title */
+    .header {
+      background: linear-gradient(135deg, #0b3b3f 0%, #1b5e6a 100%);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      border-bottom: 4px solid #ffc857;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      width: 70px;
+      height: 70px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Responsive logo - maintains aspect ratio on smaller screens */
+    @media (max-width: 500px) {
+      .logo-area {
+        width: 55px;
+        height: 55px;
+      }
+      .app-title h1 {
+        font-size: 1.4rem;
+      }
+    }
+
+    .app-title h1 {
+      color: white;
+      font-size: 1.9rem;
+      letter-spacing: 1px;
+      font-weight: 700;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+
+    .app-title p {
+      color: #ffefcf;
+      font-size: 0.85rem;
+    }
+
+    /* two column layout */
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .form-panel {
+      flex: 1.2;
+      padding: 28px 30px;
+      background: #fefef7;
+      border-right: 1px solid #e0e4e8;
+    }
+
+    .symptoms-panel {
+      flex: 1;
+      padding: 28px 30px;
+      background: #ffffff;
+    }
+
+    .section-card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+      border: 1px solid #e9edf2;
+      transition: all 0.2s;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #1e4a5f;
+      border-left: 5px solid #ff9f4a;
+      padding-left: 14px;
+      margin-bottom: 20px;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .input-group {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .input-group label {
+      display: block;
+      font-weight: 600;
+      color: #2c3e44;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .input-group input, .input-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-size: 0.95rem;
+      background: #fff;
+      transition: 0.2s;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #1e6f5c;
+      box-shadow: 0 0 0 3px rgba(30,111,92,0.2);
+    }
+
+    .timestamp-info {
+      background: #eef2fa;
+      padding: 12px 18px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #1e4663;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .symptom-item {
+      background: #f9fafc;
+      padding: 8px 12px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #e2e8f0;
+      transition: 0.1s;
+    }
+
+    .symptom-item:hover {
+      background: #eef2ff;
+    }
+
+    .symptom-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: #2c7a6e;
+    }
+
+    .symptom-item label {
+      font-weight: 500;
+      color: #1e293b;
+      font-size: 0.9rem;
+    }
+
+    .stage-badge {
+      font-size: 0.7rem;
+      background: #e2e8f0;
+      border-radius: 30px;
+      padding: 2px 10px;
+      color: #2d3e50;
+      margin-left: 6px;
+    }
+
+    .btn-diagnose {
+      background: #1f6e5c;
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 60px;
+      width: 100%;
+      cursor: pointer;
+      margin: 10px 0 20px 0;
+      transition: 0.2s;
+      box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+    }
+
+    .btn-diagnose:hover {
+      background: #0f5546;
+      transform: scale(0.98);
+    }
+
+    .result-area {
+      background: #f1f9fe;
+      border-radius: 24px;
+      padding: 20px;
+      margin-top: 15px;
+    }
+
+    .export-buttons {
+      display: flex;
+      gap: 15px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn-export {
+      background: #2c3e66;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-export-pdf {
+      background: #b13e3e;
+    }
+    .btn-export-img {
+      background: #2c5f2d;
+    }
+
+    .prescription-box {
+      background: #fef7e0;
+      padding: 14px;
+      border-radius: 20px;
+      margin: 15px 0;
+      border-left: 5px solid #ffb347;
+    }
+
+    hr {
+      margin: 14px 0;
+    }
+
+    @media (max-width: 800px) {
+      .dashboard {
+        flex-direction: column;
+      }
+      .form-panel, .symptoms-panel {
+        border-right: none;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="diagnoser-container" id="diagnoserApp">
+  <!-- Header with responsive image logo and title -->
+  <div class="header">
+    <div class="logo-area">
+      <img class="logo-image" 
+           src="https://t4.ftcdn.net/jpg/06/49/57/79/360_F_649577994_2uzRnUNnTt3WkOjWk0Eej8840HFKY4QR.jpg" 
+           alt="HIV Diagnoser Logo"
+           loading="eager">
+    </div>
+    <div class="app-title">
+      <h1>HIVDiagnoser</h1>
+      <p>Intelligent Clinical Support & Risk Assessment</p>
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <!-- LEFT PANEL: Patient & Doctor Info -->
+    <div class="form-panel">
+      <div class="section-card">
+        <div class="section-title">👤 Patient Information</div>
+        <div class="input-row">
+          <div class="input-group"><label>Full Name *</label><input type="text" id="patName" placeholder="e.g., John Mensah"></div>
+          <div class="input-group"><label>Patient ID *</label><input type="text" id="patID" placeholder="HIV-00123"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>Phone Number</label><input type="tel" id="patPhone" placeholder="+233 55 123 4567"></div>
+          <div class="input-group"><label>Age (years)</label><input type="number" id="patAge" placeholder="Age"></div>
+          <div class="input-group"><label>Gender</label>
+            <select id="patGender"><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+        </div>
+        <div class="input-group"><label>Additional notes / Risk factors</label><input type="text" id="patExtra" placeholder="optional: exposure, comorbidities"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">⚕️ Attending Clinician & Timestamp</div>
+        <div class="input-row">
+          <div class="input-group"><label>Doctor/Operator Name *</label><input type="text" id="doctorName" placeholder="Dr. Elizabeth Quarshie"></div>
+          <div class="input-group"><label>Date of Test</label><input type="date" id="testDate"></div>
+        </div>
+        <div class="timestamp-info" id="autoTimeDisplay">
+          <span>🕒 Current Diagnosis Timestamp (auto)</span>
+          <strong id="liveTimestamp">--:-- --</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Symptoms + Diagnosis + Export -->
+    <div class="symptoms-panel">
+      <div class="section-card">
+        <div class="section-title">🦠 HIV-Related Symptoms (check all that apply)</div>
+        <div class="checkbox-grid" id="symptomsGrid">
+          <!-- symptoms data with stage/name will be injected via JS -->
+        </div>
+      </div>
+
+      <button class="btn-diagnose" id="diagnoseBtn">🔬 RUN DIAGNOSIS & PRESCRIPTION</button>
+
+      <!-- Diagnosis result block -->
+      <div id="resultBlock" class="result-area" style="display: none;">
+        <div id="diagnosisContent">
+          <!-- dynamic result will appear here -->
+        </div>
+        <div class="export-buttons">
+          <!-- <button class="btn-export btn-export-pdf" id="exportPdfBtn">📄 Export as PDF</button> -->
+          <button class="btn-export btn-export-img" id="exportImgBtn">🖼️ Export as JPG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- SYMPTOM DATABASE with stages (WHO HIV staging reference)
+  const symptomsDB = [
+    { name: "Unexplained persistent fever (>1 month)", stage: "Stage 2 (Mild)" },
+    { name: "Unexplained weight loss (>10% body weight)", stage: "Stage 3 (Advanced)" },
+    { name: "Chronic diarrhea (>1 month)", stage: "Stage 3 (Advanced)" },
+    { name: "Oral thrush (Candidiasis)", stage: "Stage 3 (Advanced)" },
+    { name: "Herpes zoster (shingles)", stage: "Stage 2 (Mild)" },
+    { name: "Recurrent severe bacterial infections", stage: "Stage 3 (Advanced)" },
+    { name: "Pulmonary tuberculosis", stage: "Stage 4 (AIDS)" },
+    { name: "Kaposi's sarcoma", stage: "Stage 4 (AIDS)" },
+    { name: "Chronic lymphadenopathy (swollen glands)", stage: "Stage 1 (Asymptomatic/early)" },
+    { name: "Neurological disorders (toxoplasmosis, dementia)", stage: "Stage 4 (AIDS)" },
+    { name: "Persistent cough (>1 month)", stage: "Stage 3 (Advanced)" },
+    { name: "Recurrent mouth ulcers", stage: "Stage 2 (Mild)" }
+  ];
+
+  let currentTimestamp = "";
+
+  // Helper: update live clock
+  function updateTimestamp() {
+    const now = new Date();
+    const formatted = now.toLocaleString();
+    currentTimestamp = formatted;
+    const timestampSpan = document.getElementById("liveTimestamp");
+    if (timestampSpan) timestampSpan.innerText = formatted;
+  }
+  setInterval(updateTimestamp, 1000);
+  updateTimestamp();
+
+  // Set default date of test to today
+  window.addEventListener('DOMContentLoaded', () => {
+    const dateInput = document.getElementById("testDate");
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.value = today;
+
+    // Render symptom checkboxes
+    const container = document.getElementById("symptomsGrid");
+    symptomsDB.forEach((sym, idx) => {
+      const div = document.createElement("div");
+      div.className = "symptom-item";
+      const checkId = `sym_${idx}`;
+      div.innerHTML = `
+        <input type="checkbox" id="${checkId}" value="${sym.name}">
+        <label for="${checkId}">${sym.name} <span class="stage-badge">${sym.stage}</span></label>
+      `;
+      container.appendChild(div);
+    });
+  });
+
+  // Core diagnosis logic: determine HIV likelihood + stage + prescription
+  function performDiagnosis(patientAge, selectedSymptomsArray) {
+    // HIV detection algorithm: if patient has at least 2 symptoms from stage 3/4 OR at least 1 AIDS-defining illness + persistent symptoms
+    // Also age risk heuristic: but we prioritize symptom-based clinical criteria.
+    let totalSymptoms = selectedSymptomsArray.length;
+    let advancedCount = 0;    // stage 3 or 4
+    let mildCount = 0;
+    let stage4Count = 0;
+    
+    for (let symName of selectedSymptomsArray) {
+      const symData = symptomsDB.find(s => s.name === symName);
+      if (symData) {
+        if (symData.stage.includes("Stage 3") || symData.stage.includes("Stage 4")) advancedCount++;
+        if (symData.stage.includes("Stage 4")) stage4Count++;
+        if (symData.stage.includes("Stage 2") || symData.stage.includes("Stage 1")) mildCount++;
+      }
+    }
+    
+    // DIAGNOSIS DECISION: HIV POSITIVE if:
+    // - At least 2 advanced symptoms (Stage 3/4) OR
+    // - At least 1 Stage 4 (AIDS defining) symptom OR
+    // - Total symptoms >= 4 including at least one persistent category (mild + advanced mix)
+    let hivPositive = false;
+    let stage = "HIV Negative / No sufficient evidence";
+    let riskLevel = "Low suspicion";
+    
+    if (stage4Count >= 1) {
+      hivPositive = true;
+      stage = "Stage 4 (AIDS) - Advanced HIV Disease";
+      riskLevel = "Critical";
+    } else if (advancedCount >= 2) {
+      hivPositive = true;
+      stage = "Stage 3 (Advanced HIV)";
+      riskLevel = "High";
+    } else if (advancedCount === 1 && totalSymptoms >= 3) {
+      hivPositive = true;
+      stage = "Stage 2/3 - Early Advanced Transition";
+      riskLevel = "Moderate-High";
+    } else if (totalSymptoms >= 3 && mildCount >= 2) {
+      hivPositive = true;
+      stage = "Stage 2 (Symptomatic, Mild)";
+      riskLevel = "Moderate";
+    } else if (totalSymptoms >= 5) {
+      hivPositive = true;
+      stage = "Stage 2/3 - Further evaluation needed";
+      riskLevel = "Intermediate";
+    } else {
+      hivPositive = false;
+      stage = "No active HIV-related syndrome based on symptoms. Recommend lab confirmation if risk persists.";
+      riskLevel = "Low";
+    }
+    
+    // additional age consideration for diagnosis reinforcement (optional)
+    let age = parseInt(patientAge);
+    if (!isNaN(age) && age > 50 && hivPositive) {
+      stage = stage + " (Elderly patient - enhanced monitoring)";
+    }
+    
+    return { hivPositive, stage, riskLevel, totalSymptoms, advancedCount };
+  }
+  
+  // generate prescriptions based on HIV status + stage
+  function generatePrescription(hivPositive, stage, age) {
+    if (!hivPositive) {
+      return {
+        medication: "No antiretroviral therapy indicated at this time.",
+        advice: "Routine HIV testing every 3-6 months if high-risk exposure. Maintain safe practices, condom use, and periodic CD4 screening if clinically warranted.",
+        followUp: "Annual check-up or sooner if symptoms develop."
+      };
+    }
+    
+    let medication = "";
+    let advice = "";
+    let followUp = "";
+    
+    if (stage.includes("Stage 4") || stage.includes("AIDS")) {
+      medication = "Initiate ART immediately: TLD (Tenofovir/Lamivudine/Dolutegravir) fixed-dose combination. Consider opportunistic infection prophylaxis: Cotrimoxazole, Azithromycin. TB screening mandatory.";
+      advice = "Urgent CD4 count, viral load. Strict adherence to ART, nutrition support, manage OIs. Counsel on prevention of transmission.";
+      followUp = "Every 2-4 weeks initially, then monthly until viral suppression.";
+    } else if (stage.includes("Stage 3")) {
+      medication = "Start ART: recommended regimen TLD or TAF-based. Screen for tuberculosis. Start Cotrimoxazole prophylaxis if CD4 < 350.";
+      advice = "Adherence support, regular viral load monitoring, partner testing. Lifestyle: high-protein diet, avoid alcohol.";
+      followUp = "Return in 1 month for adherence and lab review.";
+    } else if (stage.includes("Stage 2")) {
+      medication = "Tenofovir/Lamivudine/Dolutegravir (TLD) once daily. Multivitamin supplements.";
+      advice = "Emphasize medication adherence, safe sex, and routine CD4/viral load every 6 months.";
+      followUp = "Follow-up in 3 months after ART initiation.";
+    } else if (stage.includes("Stage 2/3")) {
+      medication = "Consider same-day ART initiation. Prescribe TLD. Provide adherence counseling.";
+      advice = "Encourage disclosure to partner, regular follow-up for immune reconstitution.";
+      followUp = "1 month review, then quarterly.";
+    } else {
+      medication = "Based on symptoms, consider starting ART as per WHO guidelines. Confirm with CD4 count.";
+      advice = "Risk reduction counseling. Test for coinfections.";
+      followUp = "Schedule next visit within 2 months for confirmatory testing.";
+    }
+    
+    if (age && age > 60 && hivPositive) {
+      advice += " Age >60 years: monitor renal function, drug interactions, and bone mineral density.";
+    }
+    
+    return { medication, advice, followUp };
+  }
+  
+  // get selected symptoms from checkboxes
+  function getSelectedSymptoms() {
+    const checkboxes = document.querySelectorAll("#symptomsGrid input[type='checkbox']");
+    const selected = [];
+    checkboxes.forEach(cb => {
+      if (cb.checked) {
+        selected.push(cb.value);
+      }
+    });
+    return selected;
+  }
+  
+  // main diagnose handler
+  function runDiagnosisAndRender() {
+    // Gather data
+    const patName = document.getElementById("patName").value.trim();
+    const patID = document.getElementById("patID").value.trim();
+    const patPhone = document.getElementById("patPhone").value;
+    const patAge = document.getElementById("patAge").value;
+    const patGender = document.getElementById("patGender").value;
+    const patExtra = document.getElementById("patExtra").value;
+    const doctorName = document.getElementById("doctorName").value.trim();
+    const testDate = document.getElementById("testDate").value;
+    const finalTimestamp = currentTimestamp;
+    
+    if (!patName || !patID || !doctorName) {
+      alert("Please enter Patient Name, Patient ID, and Doctor's name before diagnosis.");
+      return;
+    }
+    
+    const selectedSymptoms = getSelectedSymptoms();
+    if (selectedSymptoms.length === 0) {
+      if (!confirm("No symptoms selected. Do you still want to run diagnosis? (Will likely be negative)")) return;
+    }
+    
+    // Diagnosis
+    const { hivPositive, stage, riskLevel, totalSymptoms, advancedCount } = performDiagnosis(patAge, selectedSymptoms);
+    const prescriptionObj = generatePrescription(hivPositive, stage, patAge);
+    
+    // build detailed result HTML
+    let diagnosisHtml = `
+      <h3 style="color:#1f5e4a;">📋 DIAGNOSIS REPORT</h3>
+      <div style="background:white; border-radius:16px; padding:12px;">
+        <p><strong>🧑‍⚕️ Patient:</strong> ${escapeHtml(patName)} (ID: ${escapeHtml(patID)}) | ${patGender} | Age: ${patAge || 'N/A'} yrs</p>
+        <p><strong>📞 Phone:</strong> ${escapeHtml(patPhone) || 'N/A'} | <strong>Extra:</strong> ${escapeHtml(patExtra) || '—'}</p>
+        <p><strong>👨‍⚕️ Doctor:</strong> ${escapeHtml(doctorName)} | <strong>Test Date:</strong> ${testDate} | <strong>Diagnosis Time:</strong> ${finalTimestamp}</p>
+        <hr>
+        <p><strong>🩺 Reported symptoms (${selectedSymptoms.length}):</strong> ${selectedSymptoms.length ? selectedSymptoms.map(s => `✓ ${s}`).join(', ') : 'None selected'}</p>
+        <div style="background:#eef2f7; border-radius: 14px; padding: 12px; margin: 12px 0;">
+          <p><strong>🔬 HIV DIAGNOSIS RESULT:</strong> <span style="font-size:1.3rem; font-weight:bold; color:${hivPositive ? '#b91c1c' : '#15803d'}">${hivPositive ? 'POSITIVE - HIV Detected' : 'NEGATIVE / Not detected based on symptoms'}</span></p>
+          <p><strong>📊 Stage / Classification:</strong> ${stage}</p>
+          <p><strong>⚠️ Risk Level:</strong> ${riskLevel} | <strong>Symptom Burden:</strong> ${totalSymptoms} symptoms (${advancedCount} advanced)</p>
+        </div>
+    `;
+    
+    if (hivPositive) {
+      diagnosisHtml += `
+        <div class="prescription-box">
+          <strong>💊 PRESCRIPTION & MANAGEMENT:</strong><br>
+          <strong>Medication:</strong> ${prescriptionObj.medication}<br>
+          <strong>Clinical Advice:</strong> ${prescriptionObj.advice}<br>
+          <strong>Follow-up:</strong> ${prescriptionObj.followUp}
+        </div>
+      `;
+    } else {
+      diagnosisHtml += `
+        <div class="prescription-box" style="background:#e6f4ea;">
+          <strong>✅ RECOMMENDATION:</strong><br>
+          ${prescriptionObj.medication}<br>
+          <strong>Counseling:</strong> ${prescriptionObj.advice}<br>
+          <strong>Next steps:</strong> ${prescriptionObj.followUp}
+        </div>
+      `;
+    }
+    diagnosisHtml += `<p style="font-size:0.75rem; color:#5f6c7a;">* This tool uses syndromic approach. Confirmatory HIV testing (rapid/ELISA) is mandatory for definitive diagnosis.</p>`;
+    diagnosisHtml += `</div>`;
+    
+    const resultDiv = document.getElementById("resultBlock");
+    const contentDiv = document.getElementById("diagnosisContent");
+    contentDiv.innerHTML = diagnosisHtml;
+    resultDiv.style.display = "block";
+    
+    // Scroll to results
+    resultDiv.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  
+  function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+  
+  // EXPORT FUNCTIONS: PDF & JPG (capture full result area + header part if needed but we will capture entire report card cleanly)
+  // For consistency: we create a wrapper clone containing header? better: capture the entire diagnoser container but we want the visible report.
+  // Export PDF / JPG of the whole diagnostic report portion + essential data.
+  async function exportAs(type) {
+    const resultBlock = document.getElementById("resultBlock");
+    if (!resultBlock || resultBlock.style.display === 'none') {
+      alert("Please run diagnosis first to generate a report before export.");
+      return;
+    }
+    // create a temporary div with beautiful report style, including header identity and full diagnosis info.
+    const originalContent = document.getElementById("diagnosisContent").cloneNode(true);
+    const patName = document.getElementById("patName").value;
+    const doctor = document.getElementById("doctorName").value;
+    const testDateVal = document.getElementById("testDate").value;
+    const timestampVal = currentTimestamp;
+    
+    const exportWrapper = document.createElement("div");
+    exportWrapper.style.backgroundColor = "white";
+    exportWrapper.style.padding = "30px";
+    exportWrapper.style.fontFamily = "'Segoe UI', Roboto, sans-serif";
+    exportWrapper.style.maxWidth = "1000px";
+    exportWrapper.style.margin = "0 auto";
+    exportWrapper.style.borderRadius = "24px";
+    exportWrapper.innerHTML = `
+      <div style="display:flex; align-items:center; gap:15px; border-bottom:2px solid #ffc857; padding-bottom:15px; margin-bottom:20px;">
+        <div style="width:60px; height:60px; border-radius:12px; overflow:hidden; background:white; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+          <img src="https://t4.ftcdn.net/jpg/06/49/57/79/360_F_649577994_2uzRnUNnTt3WkOjWk0Eej8840HFKY4QR.jpg" style="width:100%; height:100%; object-fit:cover;" alt="Logo">
+        </div>
+        <div><h1 style="margin:0; color:#1b5e6a;">HIVDiagnoser</h1><p style="margin:0;">Official Clinical Report</p></div>
+      </div>
+      <div>${originalContent.innerHTML}</div>
+      <p style="margin-top:24px; font-size:10px; text-align:center;">Generated on ${timestampVal} | Authorized signature: Dr. ${escapeHtml(doctor)}</p>
+    `;
+    document.body.appendChild(exportWrapper);
+    try {
+      if (type === 'pdf') {
+        const opt = { margin: [0.5,0.5,0.5,0.5], filename: `HIV_Report_${patName.replace(/\s/g,'_')}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, letterRendering: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+        await html2pdf().set(opt).from(exportWrapper).save();
+      } else if (type === 'jpg') {
+        const canvas = await html2canvas(exportWrapper, { scale: 2.5, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = `HIV_Report_${patName.replace(/\s/g,'_')}.jpg`;
+        link.href = canvas.toDataURL('image/jpeg', 0.95);
+        link.click();
+      }
+    } catch(e) { console.error(e); alert("Export error, try again."); }
+    document.body.removeChild(exportWrapper);
+  }
+  
+  document.getElementById("diagnoseBtn").addEventListener("click", runDiagnosisAndRender);
+  document.getElementById("exportPdfBtn").addEventListener("click", () => exportAs('pdf'));
+  document.getElementById("exportImgBtn").addEventListener("click", () => exportAs('jpg'));
+  
+  // fill sample demo data to illustrate (optional but helpful)
+  setTimeout(() => {
+    if(!document.getElementById("patName").value){
+      document.getElementById("patName").value = "Kwame Asante";
+      document.getElementById("patID").value = "HIV-2209";
+      document.getElementById("patPhone").value = "+233 54 987 6543";
+      document.getElementById("patAge").value = "34";
+      document.getElementById("doctorName").value = "Dr. Adwoa Serwaa";
+    }
+  }, 100);
+</script>
+</body>
+</html>
